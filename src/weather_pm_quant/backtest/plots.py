@@ -11,6 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
+from weather_pm_quant.backtest.edge import exact_power
 from weather_pm_quant.backtest.fills import TradeConfig
 
 
@@ -57,12 +58,15 @@ def plot_leak_vs_guard(results: dict[str, Any], path: Path) -> None:
 
 
 def plot_power_curve(results: dict[str, Any], path: Path) -> None:
-    """Power of the one-sided edge test against days observed, one curve per planted edge."""
+    """Simulated power of the one-sided edge test against days observed, one curve per planted
+    edge, with the exact noncentral-t power as a thin dashed line of the same colour."""
     pc = results["power_curve"]
     days = np.asarray(pc["days"], dtype=float)
     fig, ax = plt.subplots(figsize=(6.5, 4))
     for i, (delta, power) in enumerate(zip(pc["deltas"], pc["power"], strict=True)):
         ax.plot(days, power, color=f"C{i}", label=f"delta = {delta:g} sigma")
+        exact = [exact_power(int(n), float(delta), pc["alpha"]) for n in days]
+        ax.plot(days, exact, color=f"C{i}", linestyle="--", linewidth=0.8)
         needed = pc["days_to_target"][i]
         if needed is not None:
             ax.plot([needed], [pc["target"]], marker="o", color=f"C{i}")
@@ -80,6 +84,7 @@ def plot_power_curve(results: dict[str, Any], path: Path) -> None:
     ax.set_xlabel("days observed")
     ax.set_ylabel("power (one-sided test, alpha = 0.05)")
     ax.set_ylim(0, 1.02)
+    ax.plot([], [], color="0.3", linestyle="--", linewidth=0.8, label="exact (noncentral t)")
     ax.legend(loc="lower right")
     fig.tight_layout()
     path.parent.mkdir(parents=True, exist_ok=True)

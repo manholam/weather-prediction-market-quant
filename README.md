@@ -11,23 +11,29 @@ Thesis: *validate the machinery on known truth before trusting it on real data.*
 
 A compact, end-to-end reference implementation of a probabilistic forecasting and evaluation workflow for temperature prediction markets, built to show how each component can be verified against known ground truth. It is designed for clarity and reproducibility rather than live trading.
 
-![Cumulative PnL of a look-ahead-contaminated replay (red) and the as-of-guarded replay (blue) of the same strategy, in percent of the daily bankroll: no edge in the books (left), a planted edge of 0.5 sigma (right); the guarded replays are repeated on their own scale in the lower row](reports/figures/leak_vs_guard.png)
+![Pooled standardised CRPS of climatology, raw GFS and Gaussian EMOS out of sample on real data, and the paired EMOS minus raw difference with its Newey-West interval](reports/figures/forecast_skill.png)
 
 ## Results
 
 - **Forecast skill (real data).** Out of sample over 718 dates and three cities (New York, Chicago,
   London proxied by Heathrow), Gaussian EMOS reaches a pooled standardised CRPS of 0.215, against
-  0.255 for the raw GFS day-ahead forecast and 0.630 for climatology (a perfectly calibrated
-  Gaussian climatology would score about 0.564). The one pre-specified Diebold-Mariano test of EMOS
-  against raw NWP gives a statistic of -7.79 (p < 1e-10); the 95% Newey-West interval for the
-  difference in mean CRPS is -0.050 to -0.030.
-- **The harness detects a planted look-ahead leak.** On simulated order books with no edge, a
-  replay that joins on the target date alone and so reads a same-day revision earns 5.7% of the
-  daily bankroll per day at the touch. The as-of-guarded replay of the same strategy does not trade
-  at the touch and earns 0.004% per day at the midpoint (64 fills, t = 0.7).
+  0.255 for the raw GFS day-ahead forecast (uncorrected: no bias or spread calibration) and 0.630
+  for climatology (a perfectly calibrated Gaussian climatology would score about 0.564). That is a
+  relative skill CRPSS = 1 - CRPS_EMOS / CRPS_raw of 15.8% against raw GFS and 65.9% against
+  climatology. The one pre-specified Diebold-Mariano test of EMOS against raw NWP gives a
+  statistic of -7.79 (p < 1e-10); the 95% Newey-West interval for the difference in mean CRPS is
+  -0.050 to -0.030.
+- **The as-of guard removes a planted look-ahead leak.** The negative control: on simulated order
+  books with no edge, the guarded replay does not trade at the touch and earns 0.004% of the daily
+  bankroll per day at the midpoint (64 fills, t = 0.7). For illustration only, a replay that joins
+  on the target date alone and so reads a same-day revision earns a spurious profit on the same
+  books; its size depends on the weight given to the leak.
 - **The harness recovers a planted edge.** With an edge of 0.5 forecast sigmas the estimate is 0.47
   (95% interval 0.40 to 0.54); with no edge the test rejects in 5.6% of simulations at a nominal 5%,
-  and 80% power takes about 95 days at 0.25 sigma (26 days at 0.5 sigma).
+  and 80% power takes about 95 simulated days at 0.25 sigma (exact noncentral-t requirement: 101,
+  Monte Carlo SE about 7 days) and 26 days at 0.5 sigma (exact: 27).
+
+![Cumulative PnL of the look-ahead-contaminated replay (red) and the as-of-guarded replay (blue), with no edge in the books (left) and a planted edge (right), as a percentage of the daily bankroll](reports/figures/leak_vs_guard.png)
 
 Method, tables, limitations and next steps: [`reports/REPORT.md`](reports/REPORT.md), regenerated
 from the result files by `make demo`. An interactive version of the power curve and the leak-versus-

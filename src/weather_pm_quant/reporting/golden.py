@@ -42,6 +42,10 @@ def specs() -> list[MetricSpec]:
         for m in ("climatology", "raw_nwp", "emos")
     ]
     out += [
+        MetricSpec(f"skill.crpss.{m}", "skill", ("crpss", f"emos_vs_{m}"), 2e-3)
+        for m in ("raw_nwp", "climatology")
+    ]
+    out += [
         MetricSpec("skill.dm.statistic", "skill", ("dm_test", "statistic"), 0.05),
         MetricSpec("skill.dm.mean_diff", "skill", ("dm_test", "mean_diff_emos_minus_raw"), 1e-3),
         MetricSpec("skill.dm.ci_low", "skill", ("dm_test", "hac_ci_95_mean_diff", 0), 2e-3),
@@ -90,6 +94,14 @@ def specs() -> list[MetricSpec]:
                 f"backtest.power.analytic_days.{i}",
                 "backtest",
                 ("power_curve", "analytic_days", i),
+                0.5,
+            )
+        )
+        out.append(
+            MetricSpec(
+                f"backtest.power.exact_days.{i}",
+                "backtest",
+                ("power_curve", "exact_days", i),
                 0.5,
             )
         )

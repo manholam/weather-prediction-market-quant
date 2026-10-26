@@ -16,19 +16,21 @@ trusted where it is not. Two parts follow from that:
 ## Summary
 
 - Out of sample over <<n_dates>> dates and three cities (London proxied by Heathrow), Gaussian EMOS
-  lowers the pooled standardised CRPS to <<crps_emos>> from <<crps_raw>> for the raw NWP forecast
-  (climatology: <<crps_clim>>). The pre-specified Diebold-Mariano test gives a statistic of
-  <<dm_stat>> (<<dm_p>>); the 95% Newey-West interval for the difference is <<dm_ci_lo>> to
-  <<dm_ci_hi>>.
-- The harness detects a planted look-ahead leak. With no edge in the books, a replay that reads a
-  same-day revision earns <<pct_null_leaky_cross>>% of the daily bankroll per day at the touch;
-  the as-of-guarded replay of the same strategy earns <<pct_null_guarded_mid>>% per day at the
-  midpoint (<<fills_null_guarded_mid>> fills, t = <<t_null_guarded_mid>>) and does not trade at
-  the touch.
+  lowers the pooled standardised CRPS to <<crps_emos>> from <<crps_raw>> for the uncorrected raw
+  NWP forecast (no bias or spread calibration) and <<crps_clim>> for climatology: a relative skill
+  (CRPSS) of <<crpss_raw>>% against raw NWP and <<crpss_clim>>% against climatology. The
+  pre-specified Diebold-Mariano test gives a statistic of <<dm_stat>> (<<dm_p>>); the 95%
+  Newey-West interval for the difference is <<dm_ci_lo>> to <<dm_ci_hi>>.
+- The as-of guard removes a planted look-ahead leak. The negative control comes first: on null
+  data (no edge in the books) the guarded replay earns <<pct_null_guarded_mid>>% of the daily
+  bankroll per day at the midpoint (<<fills_null_guarded_mid>> fills, t = <<t_null_guarded_mid>>)
+  and does not trade at the touch. As an illustration only, a replay that reads a same-day
+  revision through a date-only join earns a spurious profit on the same books; its size depends on
+  the weight given to the leak.
 - With an edge of <<planted_delta>> forecast sigmas the harness recovers <<rec_planted>>
   (95% interval <<rec_planted_lo>> to <<rec_planted_hi>>). On null data the test rejects in
-  <<fpr_pct>>% of simulations at a nominal 5%, and 80% power takes <<power_mc_1>> days at
-  <<power_d_1>> sigma.
+  <<fpr_pct>>% of simulations at a nominal 5%, and 80% power takes about <<power_mc_1>> simulated
+  days at <<power_d_1>> sigma against <<power_ex_1>> from the exact noncentral-t calculation.
 
 ![Cumulative PnL, leaky versus guarded replay](figures/leak_vs_guard.png)
 
@@ -73,6 +75,10 @@ and are averaged over cities for each date.
 | Climatology | <<crps_clim>> |
 | Raw NWP | <<crps_raw>> |
 | Gaussian EMOS | <<crps_emos>> |
+
+The raw NWP baseline is uncorrected: it has no bias or spread calibration beyond the scale $s$.
+Relative skill is $\mathrm{CRPSS} = 1 - \mathrm{CRPS}_{\text{EMOS}} / \mathrm{CRPS}_{\text{raw}}$,
+<<crpss_raw>>% against raw NWP and <<crpss_clim>>% against climatology.
 
 Scored period: <<first_date>> to <<last_date>>, <<n_dates>> dates and <<n_city_days>> city-days.
 
@@ -147,10 +153,11 @@ days are independent). Fills are at the midpoint or at the touch. Mean daily PnL
 With no edge the guarded replay at the touch does not trade: the model equals the un-inflated
 book, so its disagreement with the quotes never exceeds spread plus fee, and its PnL is exactly
 zero. At the midpoint it makes <<fills_null_guarded_mid>> small trades with a mean of
-<<pct_null_guarded_mid>>% per day (t = <<t_null_guarded_mid>>), indistinguishable from zero. The
-leaky replay earns a large, steady profit from information it could not have had. The leak is
-constructed, so this is a test of the harness, which detects it and shows that the as-of guard
-removes it. With a planted edge the guarded replay earns a genuine but smaller profit on the
+<<pct_null_guarded_mid>>% per day (t = <<t_null_guarded_mid>>), indistinguishable from zero: this
+negative control is the result. The leaky replay earns a steady profit from information it could
+not have had, but the leak is constructed and the profit is an illustration only; its size is a
+function of the nowcast weight $w$ and of the simulated books, not an estimate of anything real. What
+the comparison shows is that the as-of guard removes the planted leak. With a planted edge the guarded replay earns a genuine but smaller profit on the
 simulated books (<<pct_planted_guarded_cross>>% per day at the touch, t = <<t_planted_guarded_cross>>).
 
 ## 5. Edge recovery, false positives and power
@@ -168,17 +175,30 @@ reject.
 - **False-positive rate.** In <<fpr_seeds>> null simulations of <<fpr_days>> days the test rejects
   in <<fpr_pct>>% (exact 95% interval <<fpr_lo>>% to <<fpr_hi>>%), consistent with the nominal 5%.
 - **Power curve.** From <<power_seeds>> simulated histories per edge size, nested windows give the
-  power at every sample length. Days to 80% power, against the normal approximation
-  $\bigl((z_{\alpha} + z_{0.8})/\delta\bigr)^2$:
+  power at every sample length. The test is a one-sided $t$-test, so the comparator is the exact
+  noncentral-$t$ power with $n - 1$ degrees of freedom and non-centrality $\delta\sqrt{n}$
+  (smallest whole number of days reaching 80%); the normal approximation
+  $\bigl((z_{\alpha} + z_{0.8})/\delta\bigr)^2$ ignores the estimated standard deviation and is
+  shown for reference. Days to 80% power:
 
 <<power_table>>
 
 ![Power of the edge test against days observed](figures/power_curve.png)
 
-The simulation is a check on the size and power of the implemented test; its agreement with the
-closed form is the point, not new information. The first-crossing rule reads low on a noisy curve: at 0.15 sigma the simulated power touches 0.80
-on a grid point and dips back below, so the simulated figure sits under the approximation. The
-interactive version of these grids is `site/index.html`.
+The simulated power at 80% has a binomial Monte Carlo standard error of
+$\sqrt{0.8 \cdot 0.2 / <<power_seeds>>}$ = <<power_se_pp>> percentage points, which converts to the
+days shown in the table through the slope of the power curve (<<power_se_0>> days at
+<<power_d_0>> sigma, <<power_se_1>> at <<power_d_1>>, <<power_se_2>> at <<power_d_2>>,
+<<power_se_3>> at <<power_d_3>>). The simulated values sit
+below the exact requirement in every row (by <<power_gap_0>>, <<power_gap_1>>, <<power_gap_2>>
+and <<power_gap_3>> days). Each gap is within about two Monte Carlo standard errors, so noise
+alone could produce it; that all four lie on the same side fits a known mechanism: the first-crossing
+rule reports the first sample length at which a noisy, nested-window curve reaches 0.80, which is
+biased early because the curve can touch 0.80 on an upward fluctuation, and the 300 nested windows
+within a history are strongly correlated, so wiggles in the curve are not independent features.
+The simulation is a check on the size and power of the implemented test; agreement with the
+exact calculation is the point, not new information. The interactive version of these grids is
+`site/index.html`.
 
 ## 6. LMSR and the logarithmic score
 
@@ -211,9 +231,10 @@ reruns reproduce the committed outputs.
   quantity.
 - **Baselines.** Climatology uses the trailing one-year window, so each day-of-year estimate rests
   on about 31 serially correlated observations and its standard deviation is noisy; a calibrated
-  Gaussian climatology would score 0.564, against <<crps_clim>> here. The raw NWP baseline has no
-  bias correction, so the EMOS gain over it is largely a bias and variance recalibration of a
-  single deterministic GFS value.
+  Gaussian climatology would score 0.564, against <<crps_clim>> here. The raw NWP baseline is
+  uncorrected (no bias or spread calibration), so part of the EMOS gain over it plausibly reflects
+  correcting a systematic bias and a mis-scaled spread of a single deterministic GFS value; this
+  study does not decompose the gain, and a bias-corrected baseline would narrow it.
 - **Scope of the skill study.** One public NWP source, one fixed day-ahead lead, three cities
   pooled, 2024-10 onward. GFS hourly values are null from 2023-12-30 to 2024-01-18; days with a
   missing hour are dropped (21 to 22 per city).
@@ -225,7 +246,8 @@ reruns reproduce the committed outputs.
   mechanism: a same-day revision picked up by a date-only join. The strategy sees only level-1
   quotes and its fills do not move the book.
 - **Edge detection.** The detection statistic uses realised outcomes. The $\delta$ = 0.15 power
-  estimate is limited by the grid and by Monte Carlo noise.
+  estimate is limited by the grid and by Monte Carlo noise (about <<power_se_0>> days at one
+  standard error).
 
 ### Next steps with live fills
 

@@ -26,6 +26,8 @@ from weather_pm_quant.backtest import (
 from weather_pm_quant.backtest.edge import (
     analytic_days,
     edge_test,
+    exact_days,
+    exact_power,
     false_positive_rate,
     power_curve,
     recover_delta,
@@ -303,6 +305,21 @@ class TestPowerCurve:
     def test_unreached_target_is_nan(self) -> None:
         pc = power_curve(deltas=(0.05,), max_days=40, day_step=10, n_seeds=50, seed0=1)
         assert np.isnan(pc.days_to_target[0])
+
+    def test_exact_days_noncentral_t(self) -> None:
+        # Known requirements of the one-sided t-test at alpha = 0.05 and 80% power.
+        assert [exact_days(d) for d in (0.15, 0.25, 0.35, 0.5)] == [277, 101, 52, 27]
+        for delta in (0.25, 0.5):
+            n = exact_days(delta)
+            assert exact_power(n, delta) >= 0.8 > exact_power(n - 1, delta)
+            assert n >= analytic_days(delta)  # estimating the sd costs power
+        with pytest.raises(ValueError):
+            exact_days(0.0)
+
+    def test_monte_carlo_se_fields(self) -> None:
+        pc = power_curve(deltas=(0.5,), max_days=60, day_step=10, n_seeds=100, seed0=3)
+        assert pc.power_se == pytest.approx((0.8 * 0.2 / 100) ** 0.5)
+        assert pc.exact_days[0] == 27 and pc.days_se[0] > 0
 
     def test_analytic_days_closed_form(self) -> None:
         # (1.6449 + 0.8416)^2 / 0.3^2 = 68.7

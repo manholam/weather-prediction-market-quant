@@ -16,19 +16,21 @@ trusted where it is not. Two parts follow from that:
 ## Summary
 
 - Out of sample over 718 dates and three cities (London proxied by Heathrow), Gaussian EMOS
-  lowers the pooled standardised CRPS to 0.215 from 0.255 for the raw NWP forecast
-  (climatology: 0.630). The pre-specified Diebold-Mariano test gives a statistic of
-  -7.79 (p < 1e-10); the 95% Newey-West interval for the difference is -0.050 to
-  -0.030.
-- The harness detects a planted look-ahead leak. With no edge in the books, a replay that reads a
-  same-day revision earns 5.71% of the daily bankroll per day at the touch;
-  the as-of-guarded replay of the same strategy earns 0.004% per day at the
-  midpoint (64 fills, t = 0.7) and does not trade at
-  the touch.
+  lowers the pooled standardised CRPS to 0.215 from 0.255 for the uncorrected raw
+  NWP forecast (no bias or spread calibration) and 0.630 for climatology: a relative skill
+  (CRPSS) of 15.8% against raw NWP and 65.9% against climatology. The
+  pre-specified Diebold-Mariano test gives a statistic of -7.79 (p < 1e-10); the 95%
+  Newey-West interval for the difference is -0.050 to -0.030.
+- The as-of guard removes a planted look-ahead leak. The negative control comes first: on null
+  data (no edge in the books) the guarded replay earns 0.004% of the daily
+  bankroll per day at the midpoint (64 fills, t = 0.7)
+  and does not trade at the touch. As an illustration only, a replay that reads a same-day
+  revision through a date-only join earns a spurious profit on the same books; its size depends on
+  the weight given to the leak.
 - With an edge of 0.5 forecast sigmas the harness recovers 0.471
   (95% interval 0.397 to 0.544). On null data the test rejects in
-  5.6% of simulations at a nominal 5%, and 80% power takes 95 days at
-  0.25 sigma.
+  5.6% of simulations at a nominal 5%, and 80% power takes about 95 simulated
+  days at 0.25 sigma against 101 from the exact noncentral-t calculation.
 
 ![Cumulative PnL, leaky versus guarded replay](figures/leak_vs_guard.png)
 
@@ -73,6 +75,10 @@ and are averaged over cities for each date.
 | Climatology | 0.630 |
 | Raw NWP | 0.255 |
 | Gaussian EMOS | 0.215 |
+
+The raw NWP baseline is uncorrected: it has no bias or spread calibration beyond the scale $s$.
+Relative skill is $\mathrm{CRPSS} = 1 - \mathrm{CRPS}_{\text{EMOS}} / \mathrm{CRPS}_{\text{raw}}$,
+15.8% against raw NWP and 65.9% against climatology.
 
 Scored period: 2024-10-01 to 2026-09-30, 718 dates and 2,154 city-days.
 
@@ -147,10 +153,11 @@ days are independent). Fills are at the midpoint or at the touch. Mean daily PnL
 With no edge the guarded replay at the touch does not trade: the model equals the un-inflated
 book, so its disagreement with the quotes never exceeds spread plus fee, and its PnL is exactly
 zero. At the midpoint it makes 64 small trades with a mean of
-0.004% per day (t = 0.7), indistinguishable from zero. The
-leaky replay earns a large, steady profit from information it could not have had. The leak is
-constructed, so this is a test of the harness, which detects it and shows that the as-of guard
-removes it. With a planted edge the guarded replay earns a genuine but smaller profit on the
+0.004% per day (t = 0.7), indistinguishable from zero: this
+negative control is the result. The leaky replay earns a steady profit from information it could
+not have had, but the leak is constructed and the profit is an illustration only; its size is a
+function of the nowcast weight $w$ and of the simulated books, not an estimate of anything real. What
+the comparison shows is that the as-of guard removes the planted leak. With a planted edge the guarded replay earns a genuine but smaller profit on the
 simulated books (1.99% per day at the touch, t = 7.8).
 
 ## 5. Edge recovery, false positives and power
@@ -168,22 +175,35 @@ reject.
 - **False-positive rate.** In 1,000 null simulations of 250 days the test rejects
   in 5.6% (exact 95% interval 4.3% to 7.2%), consistent with the nominal 5%.
 - **Power curve.** From 300 simulated histories per edge size, nested windows give the
-  power at every sample length. Days to 80% power, against the normal approximation
-  $\bigl((z_{\alpha} + z_{0.8})/\delta\bigr)^2$:
+  power at every sample length. The test is a one-sided $t$-test, so the comparator is the exact
+  noncentral-$t$ power with $n - 1$ degrees of freedom and non-centrality $\delta\sqrt{n}$
+  (smallest whole number of days reaching 80%); the normal approximation
+  $\bigl((z_{\alpha} + z_{0.8})/\delta\bigr)^2$ ignores the estimated standard deviation and is
+  shown for reference. Days to 80% power:
 
-| delta (sigma) | days to 80% power (simulated) | days (normal approximation) |
-|---|---|---|
-| 0.15 | 250 | 275 |
-| 0.25 | 95 | 99 |
-| 0.35 | 49 | 50 |
-| 0.5 | 26 | 25 |
+| delta (sigma) | simulated (first crossing) | exact (noncentral t) | Monte Carlo SE (days) | normal approximation |
+|---|---|---|---|---|
+| 0.15 | 250 | 277 | 18 | 275 |
+| 0.25 | 95 | 101 | 7 | 99 |
+| 0.35 | 49 | 52 | 3 | 50 |
+| 0.5 | 26 | 27 | 2 | 25 |
 
 ![Power of the edge test against days observed](figures/power_curve.png)
 
-The simulation is a check on the size and power of the implemented test; its agreement with the
-closed form is the point, not new information. The first-crossing rule reads low on a noisy curve: at 0.15 sigma the simulated power touches 0.80
-on a grid point and dips back below, so the simulated figure sits under the approximation. The
-interactive version of these grids is `site/index.html`.
+The simulated power at 80% has a binomial Monte Carlo standard error of
+$\sqrt{0.8 \cdot 0.2 / 300}$ = 2.3 percentage points, which converts to the
+days shown in the table through the slope of the power curve (18 days at
+0.15 sigma, 7 at 0.25, 3 at 0.35,
+2 at 0.5). The simulated values sit
+below the exact requirement in every row (by 27, 6, 3
+and 1 days). Each gap is within about two Monte Carlo standard errors, so noise
+alone could produce it; that all four lie on the same side fits a known mechanism: the first-crossing
+rule reports the first sample length at which a noisy, nested-window curve reaches 0.80, which is
+biased early because the curve can touch 0.80 on an upward fluctuation, and the 300 nested windows
+within a history are strongly correlated, so wiggles in the curve are not independent features.
+The simulation is a check on the size and power of the implemented test; agreement with the
+exact calculation is the point, not new information. The interactive version of these grids is
+`site/index.html`.
 
 ## 6. LMSR and the logarithmic score
 
@@ -216,9 +236,10 @@ reruns reproduce the committed outputs.
   quantity.
 - **Baselines.** Climatology uses the trailing one-year window, so each day-of-year estimate rests
   on about 31 serially correlated observations and its standard deviation is noisy; a calibrated
-  Gaussian climatology would score 0.564, against 0.630 here. The raw NWP baseline has no
-  bias correction, so the EMOS gain over it is largely a bias and variance recalibration of a
-  single deterministic GFS value.
+  Gaussian climatology would score 0.564, against 0.630 here. The raw NWP baseline is
+  uncorrected (no bias or spread calibration), so part of the EMOS gain over it plausibly reflects
+  correcting a systematic bias and a mis-scaled spread of a single deterministic GFS value; this
+  study does not decompose the gain, and a bias-corrected baseline would narrow it.
 - **Scope of the skill study.** One public NWP source, one fixed day-ahead lead, three cities
   pooled, 2024-10 onward. GFS hourly values are null from 2023-12-30 to 2024-01-18; days with a
   missing hour are dropped (21 to 22 per city).
@@ -230,7 +251,8 @@ reruns reproduce the committed outputs.
   mechanism: a same-day revision picked up by a date-only join. The strategy sees only level-1
   quotes and its fills do not move the book.
 - **Edge detection.** The detection statistic uses realised outcomes. The $\delta$ = 0.15 power
-  estimate is limited by the grid and by Monte Carlo noise.
+  estimate is limited by the grid and by Monte Carlo noise (about 18 days at one
+  standard error).
 
 ### Next steps with live fills
 

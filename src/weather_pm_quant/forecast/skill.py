@@ -178,8 +178,14 @@ def pooled_skill(frame: pd.DataFrame, n_boot: int = N_BOOT, seed: int = SEED) ->
     )
     hac_lo, hac_hi, hac_se = hac_interval(dm.mean_diff, dm.long_run_variance, n)
     d0, d1 = min(dates), max(dates)
+    pooled = {m: float(per_date[m][1].mean()) for m in MODELS}
     return {
-        "pooled_standardised_crps": {m: float(per_date[m][1].mean()) for m in MODELS},
+        "pooled_standardised_crps": pooled,
+        "crpss": {
+            "definition": "1 - CRPS_EMOS / CRPS_reference, ratio of pooled standardised means",
+            "emos_vs_raw_nwp": 1.0 - pooled["emos"] / pooled["raw_nwp"],
+            "emos_vs_climatology": 1.0 - pooled["emos"] / pooled["climatology"],
+        },
         "dm_test": {
             "comparison": "emos_vs_raw_nwp",
             "loss": "pooled standardised CRPS, mean over cities per date",

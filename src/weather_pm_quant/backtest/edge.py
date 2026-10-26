@@ -131,7 +131,11 @@ class PowerCurve:
 
     ``power[i, j]`` is the rejection rate at ``days[j]`` days for ``deltas[i]``;
     ``days_to_target[i]`` is the first day count at which power reaches ``target`` (linear
-    interpolation, ``nan`` if never) and ``analytic_days[i]`` the normal-approximation value.
+    interpolation, ``nan`` if never), ``analytic_days[i]`` the normal-approximation value and
+    ``exact_days[i]`` the exact noncentral-t requirement of the one-sided t-test (smallest whole
+    number of days). ``power_se`` is the binomial Monte Carlo standard error of a simulated power
+    of ``target`` and ``days_se[i]`` that error converted to days through the slope of the exact
+    power curve at ``exact_days[i]``.
     """
 
     deltas: Floats
@@ -140,6 +144,9 @@ class PowerCurve:
     target: float
     days_to_target: Floats
     analytic_days: Floats
+    exact_days: Floats
+    power_se: float
+    days_se: Floats
     n_seeds: int
     alpha: float
 
@@ -149,6 +156,32 @@ def analytic_days(delta: float, alpha: float = ALPHA, target: float = 0.8) -> fl
     if delta <= 0.0:
         raise ValueError("delta must be positive")
     return float(((stats.norm.isf(alpha) + stats.norm.ppf(target)) / delta) ** 2)
+
+
+def exact_power(n: int, delta: float, alpha: float = ALPHA) -> float:
+    """Exact power of the one-sided one-sample t-test at ``n`` days and mean ``delta`` (unit sd)."""
+    crit = float(stats.t.isf(alpha, n - 1))
+    return float(stats.nct.sf(crit, n - 1, delta * np.sqrt(n)))
+
+
+def exact_days(delta: float, alpha: float = ALPHA, target: float = 0.8) -> int:
+    """Smallest whole number of days at which the one-sided t-test reaches ``target`` power.
+
+    Uses the noncentral t distribution, so unlike :func:`analytic_days` it accounts for
+    estimating the standard deviation.
+    """
+    if delta <= 0.0:
+        raise ValueError("delta must be positive")
+    lo, hi = 2, 4
+    while exact_power(hi, delta, alpha) < target:
+        hi *= 2
+    while lo < hi:  # power is increasing in n
+        mid = (lo + hi) // 2
+        if exact_power(mid, delta, alpha) >= target:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
 
 
 def power_curve(
@@ -188,6 +221,24 @@ def power_curve(
                 y0, y1 = power[i, j - 1], power[i, j]
                 first[i] = x0 + (target - y0) * (x1 - x0) / (y1 - y0)
     analytic = np.array([analytic_days(d, alpha, target) for d in deltas], dtype=np.float64)
+    exact = np.array([exact_days(d, alpha, target) for d in deltas], dtype=np.float64)
+    se = float(np.sqrt(target * (1.0 - target) / n_seeds))
+    slope = np.array(
+        [
+            (exact_power(int(n) + 1, d, alpha) - exact_power(int(n) - 1, d, alpha)) / 2.0
+            for n, d in zip(exact, deltas, strict=True)
+        ]
+    )
     return PowerCurve(
-        np.array(deltas, dtype=np.float64), days, power, target, first, analytic, n_seeds, alpha
+        np.array(deltas, dtype=np.float64),
+        days,
+        power,
+        target,
+        first,
+        analytic,
+        exact,
+        se,
+        se / slope,
+        n_seeds,
+        alpha,
     )

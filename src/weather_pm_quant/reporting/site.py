@@ -19,7 +19,7 @@ from typing import Any
 
 import numpy as np
 
-from weather_pm_quant.backtest.edge import analytic_days
+from weather_pm_quant.backtest.edge import analytic_days, exact_days, exact_power
 
 ROOT = Path(__file__).resolve().parents[3]
 SITE = ROOT / "site"
@@ -28,10 +28,11 @@ FILLS = {"cross": "touch", "mid": "mid"}
 
 
 def power_grid(backtest: dict[str, Any]) -> dict[str, Any]:
-    """Power against days for each simulated edge size, plus the normal-approximation curve."""
+    """Power against days per simulated edge size, with exact and normal-approximation values."""
     pc = backtest["power_curve"]
     alpha, target = float(pc["alpha"]), float(pc["target"])
     deltas = np.round(np.arange(0.10, 0.801, 0.01), 2)
+    exact_grid_days = list(range(2, int(max(pc["days"])) + 1))
     return {
         "alpha": alpha,
         "target": target,
@@ -41,9 +42,23 @@ def power_grid(backtest: dict[str, Any]) -> dict[str, Any]:
         "power": pc["power"],
         "days_to_target": pc["days_to_target"],
         "analytic_days": pc["analytic_days"],
+        "exact_days": pc["exact_days"],
+        "power_se": pc["power_se"],
+        "days_se": pc["days_se"],
         "analytic_curve": {
             "deltas": deltas.tolist(),
             "days": [round(analytic_days(float(d), alpha, target), 2) for d in deltas],
+        },
+        "exact_curve": {
+            "deltas": deltas.tolist(),
+            "days": [exact_days(float(d), alpha, target) for d in deltas],
+        },
+        "exact_power": {
+            "days": exact_grid_days,
+            "power": [
+                [round(exact_power(n, float(d), alpha), 4) for n in exact_grid_days]
+                for d in pc["deltas"]
+            ],
         },
     }
 

@@ -171,6 +171,8 @@ class TestSkill:
         res = pooled_skill(rolling_forecasts(truth, nwp), n_boot=200)
         crps = res["pooled_standardised_crps"]
         assert crps["emos"] < crps["raw_nwp"] < crps["climatology"]
+        assert res["crpss"]["emos_vs_raw_nwp"] == pytest.approx(1 - crps["emos"] / crps["raw_nwp"])
+        assert res["crpss"]["emos_vs_climatology"] > res["crpss"]["emos_vs_raw_nwp"] > 0
         dm = res["dm_test"]
         assert dm["statistic"] < 0 and dm["p_value"] < 0.01
         lo, hi = dm["bootstrap_ci_95_mean_diff"]

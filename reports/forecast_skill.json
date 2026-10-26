@@ -4,6 +4,11 @@
     "raw_nwp": 0.2554588322372985,
     "emos": 0.21520469432686176
   },
+  "crpss": {
+    "definition": "1 - CRPS_EMOS / CRPS_reference, ratio of pooled standardised means",
+    "emos_vs_raw_nwp": 0.15757583152593535,
+    "emos_vs_climatology": 0.6586730379804628
+  },
   "dm_test": {
     "comparison": "emos_vs_raw_nwp",
     "loss": "pooled standardised CRPS, mean over cities per date",

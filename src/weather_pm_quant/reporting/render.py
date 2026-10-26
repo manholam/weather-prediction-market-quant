@@ -47,6 +47,8 @@ def values(skill: dict[str, Any], bt: dict[str, Any]) -> dict[str, str]:
         "crps_clim": f"{crps['climatology']:.3f}",
         "crps_raw": f"{crps['raw_nwp']:.3f}",
         "crps_emos": f"{crps['emos']:.3f}",
+        "crpss_raw": f"{100 * skill['crpss']['emos_vs_raw_nwp']:.1f}",
+        "crpss_clim": f"{100 * skill['crpss']['emos_vs_climatology']:.1f}",
         "dm_stat": f"{dm['statistic']:.2f}",
         "dm_p": _p_text(dm["p_value"]),
         "dm_diff": f"{dm['mean_diff_emos_minus_raw']:.3f}",
@@ -99,15 +101,27 @@ def values(skill: dict[str, Any], bt: dict[str, Any]) -> dict[str, str]:
     pc = bt["power_curve"]
     out["power_seeds"] = str(pc["n_seeds"])
     rows = [
-        "| delta (sigma) | days to 80% power (simulated) | days (normal approximation) |",
-        "|---|---|---|",
+        "| delta (sigma) | simulated (first crossing) | exact (noncentral t) "
+        "| Monte Carlo SE (days) | normal approximation |",
+        "|---|---|---|---|---|",
     ]
-    for d, mc, an in zip(pc["deltas"], pc["days_to_target"], pc["analytic_days"], strict=True):
-        rows.append(f"| {d:g} | {mc:.0f} | {an:.0f} |")
+    for d, mc, ex, se, an in zip(
+        pc["deltas"],
+        pc["days_to_target"],
+        pc["exact_days"],
+        pc["days_se"],
+        pc["analytic_days"],
+        strict=True,
+    ):
+        rows.append(f"| {d:g} | {mc:.0f} | {ex:.0f} | {se:.0f} | {an:.0f} |")
     out["power_table"] = "\n".join(rows)
+    out["power_se_pp"] = f"{100 * pc['power_se']:.1f}"
     for i, d in enumerate(pc["deltas"]):
         out[f"power_mc_{i}"] = f"{pc['days_to_target'][i]:.0f}"
         out[f"power_an_{i}"] = f"{pc['analytic_days'][i]:.0f}"
+        out[f"power_ex_{i}"] = f"{pc['exact_days'][i]:.0f}"
+        out[f"power_se_{i}"] = f"{pc['days_se'][i]:.0f}"
+        out[f"power_gap_{i}"] = f"{pc['exact_days'][i] - pc['days_to_target'][i]:.0f}"
         out[f"power_d_{i}"] = f"{d:g}"
     return out
 

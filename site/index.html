@@ -41,7 +41,8 @@
 
   <h2>How many days does it take to detect an edge?</h2>
   <p>Power of the one-sided test of <code>E[z] &le; 0</code> (<code>alpha = 0.05</code>) against days
-    observed, from 300 simulated histories per edge size. Click a legend entry to hide a curve.</p>
+    observed, from 300 simulated histories per edge size (solid) and the exact noncentral-t power of the
+    same test (dashed). Click a legend entry to hide a curve.</p>
   <div class="controls card">
     <label>Target power
       <input id="target" type="range" min="0.5" max="0.95" step="0.05" value="0.8">
@@ -112,6 +113,14 @@
     return null;
   }
 
+  // Smallest whole number of days at which the exact power reaches `target`, or null.
+  function exactCrossing(e, i, target) {
+    for (var j = 0; j < e.days.length; j++) {
+      if (e.power[i][j] >= target) { return e.days[j]; }
+    }
+    return null;
+  }
+
   function drawPower(g) {
     var target = parseFloat(document.getElementById("target").value);
     document.getElementById("target-out").textContent = pct(target);
@@ -120,13 +129,18 @@
       traces.push({ x: g.days, y: g.power[i], mode: "lines", name: "delta = " + d + " sigma",
         line: { color: COLORS[i % COLORS.length] },
         hovertemplate: "%{x} days: power %{y:.2f}<extra>delta = " + d + "</extra>" });
+      traces.push({ x: g.exact_power.days, y: g.exact_power.power[i], mode: "lines", showlegend: false,
+        line: { color: COLORS[i % COLORS.length], dash: "dash", width: 1 },
+        hovertemplate: "%{x} days: exact power %{y:.2f}<extra>delta = " + d + "</extra>" });
       var need = firstCrossing(g.days, g.power[i], target);
+      var exact = exactCrossing(g.exact_power, i, target);
       if (need !== null) {
         traces.push({ x: [need], y: [target], mode: "markers", showlegend: false,
           marker: { color: COLORS[i % COLORS.length], size: 9 },
           hovertemplate: need.toFixed(0) + " days<extra>delta = " + d + "</extra>" });
       }
-      rows.push("<tr><td>" + d + "</td><td>" + (need === null ? "not reached" : need.toFixed(0)) + "</td></tr>");
+      rows.push("<tr><td>" + d + "</td><td>" + (need === null ? "not reached" : need.toFixed(0)) +
+        "</td><td>" + (exact === null ? "not reached" : exact) + "</td></tr>");
     });
     Plotly.react("power", traces, layout({
       title: { text: "Power against days observed", font: { size: 15 } },
@@ -137,14 +151,21 @@
       ]
     }), { displayModeBar: false, responsive: true });
     document.getElementById("power-table").innerHTML =
-      "<table><thead><tr><th>delta (sigma)</th><th>days to " + pct(target) + " power</th></tr></thead><tbody>" +
-      rows.join("") + "</tbody></table>";
+      "<table><thead><tr><th>delta (sigma)</th><th>days to " + pct(target) + " power (simulated)</th>" +
+      "<th>days (exact, noncentral t)</th></tr></thead><tbody>" +
+      rows.join("") + "</tbody></table>" +
+      "<p class=\"muted\">The simulated power has a binomial Monte Carlo standard error of about " +
+      (100 * g.power_se).toFixed(1) + " percentage points at 80% power, which is " +
+      g.days_se.map(function (x) { return x.toFixed(0); }).join(", ") +
+      " days for the four edge sizes above; the first-crossing rule reads low on a noisy curve.</p>";
   }
 
   function drawNeeded(g) {
     var traces = [
+      { x: g.exact_curve.deltas, y: g.exact_curve.days, mode: "lines", name: "exact (noncentral t)",
+        line: { color: "#888" }, hovertemplate: "delta %{x}: %{y:.0f} days<extra>exact</extra>" },
       { x: g.analytic_curve.deltas, y: g.analytic_curve.days, mode: "lines", name: "normal approximation",
-        line: { color: "#888" }, hovertemplate: "delta %{x}: %{y:.0f} days<extra>normal approximation</extra>" },
+        line: { color: "#aaa", dash: "dot" }, hovertemplate: "delta %{x}: %{y:.0f} days<extra>normal approximation</extra>" },
       { x: g.deltas, y: g.days_to_target, mode: "markers", name: "simulated",
         marker: { color: COLORS[0], size: 9 }, hovertemplate: "delta %{x}: %{y:.0f} days<extra>simulated</extra>" }
     ];
