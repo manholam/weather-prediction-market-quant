@@ -1,0 +1,11 @@
+title = "weather-prediction-market-quant gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Lockfile hashes and committed sample data are not secrets."
+paths = [
+  '''uv\.lock''',
+  '''data/sample/.*''',
+]
