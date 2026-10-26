@@ -1,0 +1,431 @@
+[
+ {
+  "asks": [
+   {
+    "price": "0.06",
+    "size": "234.18"
+   },
+   {
+    "price": "0.05",
+    "size": "340.27"
+   },
+   {
+    "price": "0.04",
+    "size": "401.37"
+   },
+   {
+    "price": "0.03",
+    "size": "260.94"
+   }
+  ],
+  "asset_id": "261972251892797965",
+  "bids": [],
+  "hash": "ea115557044a832cd25f99925dbe2799b4de1cc2",
+  "market": "0xde264e729f7c5c07baf61f1bd04e91f814f0000e0de2f143c4207e9944340000",
+  "min_order_size": "5",
+  "neg_risk": true,
+  "tick_size": "0.01",
+  "timestamp": "1768392002432"
+ },
+ {
+  "asks": [
+   {
+    "price": "0.07",
+    "size": "421.92"
+   },
+   {
+    "price": "0.06",
+    "size": "418.94"
+   }
+  ],
+  "asset_id": "591257924697121543",
+  "bids": [
+   {
+    "price": "0.03",
+    "size": "75.49"
+   },
+   {
+    "price": "0.04",
+    "size": "128.61"
+   }
+  ],
+  "hash": "35daf777394f45d1a29f26fea89377b19831ace7",
+  "market": "0xde264e729f7c5c07baf61f1bd04e91f814f0000e0de2f143c4207e9944340001",
+  "min_order_size": "5",
+  "neg_risk": true,
+  "tick_size": "0.01",
+  "timestamp": "1768392001583"
+ },
+ {
+  "asks": [
+   {
+    "price": "0.13",
+    "size": "182.94"
+   },
+   {
+    "price": "0.12",
+    "size": "446.58"
+   },
+   {
+    "price": "0.11",
+    "size": "199.54"
+   }
+  ],
+  "asset_id": "719538237460430632",
+  "bids": [
+   {
+    "price": "0.07",
+    "size": "270.09"
+   },
+   {
+    "price": "0.08",
+    "size": "172.17"
+   },
+   {
+    "price": "0.09",
+    "size": "367.55"
+   }
+  ],
+  "hash": "2eafda31e737fe222d77eb8a6ccb3196ce4c46a2",
+  "market": "0xde264e729f7c5c07baf61f1bd04e91f814f0000e0de2f143c4207e9944340002",
+  "min_order_size": "5",
+  "neg_risk": true,
+  "tick_size": "0.01",
+  "timestamp": "1768392000433"
+ },
+ {
+  "asks": [
+   {
+    "price": "0.2",
+    "size": "401.03"
+   },
+   {
+    "price": "0.19",
+    "size": "356.88"
+   },
+   {
+    "price": "0.18",
+    "size": "71.1"
+   },
+   {
+    "price": "0.17",
+    "size": "194.19"
+   }
+  ],
+  "asset_id": "857189101020312412",
+  "bids": [
+   {
+    "price": "0.11",
+    "size": "320.37"
+   },
+   {
+    "price": "0.12",
+    "size": "88.34"
+   },
+   {
+    "price": "0.13",
+    "size": "417.93"
+   },
+   {
+    "price": "0.14",
+    "size": "214.55"
+   },
+   {
+    "price": "0.15",
+    "size": "204.02"
+   }
+  ],
+  "hash": "e3022bab5954f0eb5095ee4afd81fa80239d230b",
+  "market": "0xde264e729f7c5c07baf61f1bd04e91f814f0000e0de2f143c4207e9944340003",
+  "min_order_size": "5",
+  "neg_risk": true,
+  "tick_size": "0.01",
+  "timestamp": "1768392000669"
+ },
+ {
+  "asks": [
+   {
+    "price": "0.23",
+    "size": "318.79"
+   },
+   {
+    "price": "0.22",
+    "size": "91.17"
+   },
+   {
+    "price": "0.21",
+    "size": "416.41"
+   }
+  ],
+  "asset_id": "496682730118245861",
+  "bids": [
+   {
+    "price": "0.17",
+    "size": "495.72"
+   },
+   {
+    "price": "0.18",
+    "size": "127.38"
+   },
+   {
+    "price": "0.19",
+    "size": "366.14"
+   }
+  ],
+  "hash": "83d243c509fc9a927f8f4992d0242672391778b2",
+  "market": "0xde264e729f7c5c07baf61f1bd04e91f814f0000e0de2f143c4207e9944340004",
+  "min_order_size": "5",
+  "neg_risk": true,
+  "tick_size": "0.01",
+  "timestamp": "1768392001757"
+ },
+ {
+  "asks": [
+   {
+    "price": "0.24",
+    "size": "432.52"
+   },
+   {
+    "price": "0.23",
+    "size": "166.29"
+   },
+   {
+    "price": "0.22",
+    "size": "128.56"
+   },
+   {
+    "price": "0.21",
+    "size": "345.57"
+   }
+  ],
+  "asset_id": "488602875939817709",
+  "bids": [
+   {
+    "price": "0.16",
+    "size": "151.7"
+   },
+   {
+    "price": "0.17",
+    "size": "362.42"
+   },
+   {
+    "price": "0.18",
+    "size": "459.97"
+   },
+   {
+    "price": "0.19",
+    "size": "72.45"
+   }
+  ],
+  "hash": "8a5bd1ad8205bfb538728856e19d095577433b2c",
+  "market": "0xde264e729f7c5c07baf61f1bd04e91f814f0000e0de2f143c4207e9944340005",
+  "min_order_size": "5",
+  "neg_risk": true,
+  "tick_size": "0.01",
+  "timestamp": "1768392000197"
+ },
+ {
+  "asks": [
+   {
+    "price": "0.2",
+    "size": "393.79"
+   },
+   {
+    "price": "0.19",
+    "size": "20.37"
+   },
+   {
+    "price": "0.18",
+    "size": "278.37"
+   },
+   {
+    "price": "0.17",
+    "size": "434.08"
+   }
+  ],
+  "asset_id": "183978373431261027",
+  "bids": [
+   {
+    "price": "0.11",
+    "size": "363.32"
+   },
+   {
+    "price": "0.12",
+    "size": "488.75"
+   },
+   {
+    "price": "0.13",
+    "size": "197.97"
+   },
+   {
+    "price": "0.14",
+    "size": "329.28"
+   },
+   {
+    "price": "0.15",
+    "size": "357.9"
+   }
+  ],
+  "hash": "bb2fe89e2da11415c07f789a838eea8e83a27a10",
+  "market": "0xde264e729f7c5c07baf61f1bd04e91f814f0000e0de2f143c4207e9944340006",
+  "min_order_size": "5",
+  "neg_risk": true,
+  "tick_size": "0.01",
+  "timestamp": "1768392000659"
+ },
+ {
+  "asks": [
+   {
+    "price": "0.14",
+    "size": "456.73"
+   },
+   {
+    "price": "0.13",
+    "size": "466.92"
+   },
+   {
+    "price": "0.12",
+    "size": "272.33"
+   },
+   {
+    "price": "0.11",
+    "size": "140.82"
+   }
+  ],
+  "asset_id": "526216868357159257",
+  "bids": [
+   {
+    "price": "0.05",
+    "size": "483.23"
+   },
+   {
+    "price": "0.06",
+    "size": "17.82"
+   },
+   {
+    "price": "0.07",
+    "size": "167.36"
+   },
+   {
+    "price": "0.08",
+    "size": "444.96"
+   },
+   {
+    "price": "0.09",
+    "size": "219.92"
+   }
+  ],
+  "hash": "4c9b99deedbe6b08a2ebfa9c3ab2f600de8be9b9",
+  "market": "0xde264e729f7c5c07baf61f1bd04e91f814f0000e0de2f143c4207e9944340007",
+  "min_order_size": "5",
+  "neg_risk": true,
+  "tick_size": "0.01",
+  "timestamp": "1768392001109"
+ },
+ {
+  "asks": [
+   {
+    "price": "0.08",
+    "size": "373.06"
+   },
+   {
+    "price": "0.07",
+    "size": "367.18"
+   },
+   {
+    "price": "0.06",
+    "size": "14"
+   }
+  ],
+  "asset_id": "693229770091873705",
+  "bids": [
+   {
+    "price": "0.03",
+    "size": "344.23"
+   },
+   {
+    "price": "0.04",
+    "size": "299.74"
+   }
+  ],
+  "hash": "dd4a673663189b7db1d1137143c73f7920e88408",
+  "market": "0xde264e729f7c5c07baf61f1bd04e91f814f0000e0de2f143c4207e9944340008",
+  "min_order_size": "5",
+  "neg_risk": true,
+  "tick_size": "0.01",
+  "timestamp": "1768392000498"
+ },
+ {
+  "asks": [
+   {
+    "price": "0.021",
+    "size": "124.16"
+   },
+   {
+    "price": "0.02",
+    "size": "358.56"
+   },
+   {
+    "price": "0.019",
+    "size": "61.44"
+   },
+   {
+    "price": "0.018",
+    "size": "199.85"
+   }
+  ],
+  "asset_id": "813437577620656966",
+  "bids": [
+   {
+    "price": "0.012",
+    "size": "496.21"
+   },
+   {
+    "price": "0.013",
+    "size": "280.17"
+   },
+   {
+    "price": "0.014",
+    "size": "208.84"
+   },
+   {
+    "price": "0.015",
+    "size": "86.72"
+   },
+   {
+    "price": "0.016",
+    "size": "386.39"
+   }
+  ],
+  "hash": "6421d25dc1e0884095e4879a2052c0eef707251f",
+  "market": "0xde264e729f7c5c07baf61f1bd04e91f814f0000e0de2f143c4207e9944340009",
+  "min_order_size": "5",
+  "neg_risk": true,
+  "tick_size": "0.001",
+  "timestamp": "1768392000378"
+ },
+ {
+  "asks": [
+   {
+    "price": "0.009",
+    "size": "408.54"
+   },
+   {
+    "price": "0.008",
+    "size": "54.12"
+   },
+   {
+    "price": "0.007",
+    "size": "55.96"
+   }
+  ],
+  "asset_id": "587237301577628442",
+  "bids": [],
+  "hash": "38b38f020da91313d805ab403deabda769a11497",
+  "market": "0xde264e729f7c5c07baf61f1bd04e91f814f0000e0de2f143c4207e994434000a",
+  "min_order_size": "5",
+  "neg_risk": true,
+  "tick_size": "0.001",
+  "timestamp": "1768392000384"
+ }
+]
