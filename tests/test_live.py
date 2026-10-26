@@ -1,4 +1,4 @@
-"""Live-network smoke tests; skipped unless ``WPMQ_LIVE=1`` (``pytest -m live`` after export)."""
+"""Live-network smoke tests; run with ``WPMQ_LIVE=1 uv run pytest -m live``."""
 
 from __future__ import annotations
 
