@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>weather-prediction-market-quant: interactive results</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1d2330; --muted: #5b6475; --line: #d9dee8; --card: #f6f8fb;
+    --accent: #1f6feb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11151c; --fg: #e6eaf2; --muted: #9aa3b5; --line: #2a3140; --card: #181d27; --accent: #6aa5ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; margin: 40px 0 6px; }
+  p { margin: 6px 0 12px; }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin: 10px 0; }
+  .controls label { display: inline-flex; gap: 6px; align-items: center; }
+  .chart { width: 100%; height: 420px; }
+  input[type=range] { width: 220px; accent-color: var(--accent); }
+  table { border-collapse: collapse; margin: 8px 0; font-variant-numeric: tabular-nums; }
+  th, td { padding: 4px 12px; border-bottom: 1px solid var(--line); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  a { color: var(--accent); }
+  code { font-size: 0.92em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Edge detection and look-ahead leakage</h1>
+  <p class="muted">Results of the backtest harness on simulated order books with a known planted edge
+    of <code>delta</code> forecast sigmas. Every figure is drawn from precomputed JSON grids
+    (<code>data/power_curve.json</code>, <code>data/leak_vs_guard.json</code>).</p>
+
+  <h2>How many days does it take to detect an edge?</h2>
+  <p>Power of the one-sided test of <code>E[z] &le; 0</code> (<code>alpha = 0.05</code>) against days
+    observed, from 300 simulated histories per edge size. Click a legend entry to hide a curve.</p>
+  <div class="controls card">
+    <label>Target power
+      <input id="target" type="range" min="0.5" max="0.95" step="0.05" value="0.8">
+      <output id="target-out">80%</output></label>
+  </div>
+  <div id="power" class="chart"></div>
+  <div id="power-table"></div>
+  <div id="needed" class="chart"></div>
+
+  <h2>Leaky versus guarded replay</h2>
+  <p>The same strategy on the same books; only the data access differs. The guarded replay sees a row
+    only after its <code>known_at</code>; the leaky replay is pre-loaded with every row, including a
+    same-day revision that is partly informed by the outcome.</p>
+  <div class="controls card">
+    <span>Edge:
+      <label><input type="radio" name="edge" value="null" checked> none (delta = 0)</label>
+      <label><input type="radio" name="edge" value="planted"> planted</label></span>
+    <span>Fills:
+      <label><input type="radio" name="fill" value="touch" checked> at the touch</label>
+      <label><input type="radio" name="fill" value="mid"> at the midpoint</label></span>
+  </div>
+  <div id="pnl" class="chart"></div>
+  <div id="pnl-table"></div>
+
+  <p class="muted">Source and method: see the repository README and <code>reports/REPORT.md</code>.
+    Plotly.js is loaded from a CDN at a pinned version.</p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"
+        integrity="sha384-cCVCZkAjYNxaYKbM8lsArLznDF/SvMFr1jcZrvOpSTCa0W40ZAdLzHCEulnUa5i7"
+        crossorigin="anonymous"></script>
+<script>
+(function () {
+  "use strict";
+  var COLORS = ["#2563eb", "#d97706", "#059669", "#7c3aed", "#dc2626"];
+  function theme() {
+    var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return {
+      paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+      font: { color: dark ? "#e6eaf2" : "#1d2330" },
+      xaxis: { gridcolor: dark ? "#2a3140" : "#e5e9f0" },
+      yaxis: { gridcolor: dark ? "#2a3140" : "#e5e9f0" }
+    };
+  }
+  function layout(extra) {
+    var t = theme(), l = Object.assign({ margin: { t: 40, r: 16, b: 48, l: 64 }, legend: { orientation: "h", y: -0.2 } }, t, extra);
+    l.xaxis = Object.assign({}, t.xaxis, extra.xaxis || {});
+    l.yaxis = Object.assign({}, t.yaxis, extra.yaxis || {});
+    return l;
+  }
+  function getJSON(url) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) { throw new Error(url + ": " + r.status); }
+      return r.json();
+    });
+  }
+  function pct(x) { return Math.round(x * 100) + "%"; }
+
+  // First day count at which the curve reaches `target` (linear interpolation), or null.
+  function firstCrossing(days, power, target) {
+    for (var j = 0; j < power.length; j++) {
+      if (power[j] >= target) {
+        if (j === 0) { return days[0]; }
+        var x0 = days[j - 1], x1 = days[j], y0 = power[j - 1], y1 = power[j];
+        return x0 + (target - y0) * (x1 - x0) / (y1 - y0);
+      }
+    }
+    return null;
+  }
+
+  function drawPower(g) {
+    var target = parseFloat(document.getElementById("target").value);
+    document.getElementById("target-out").textContent = pct(target);
+    var traces = [], rows = [];
+    g.deltas.forEach(function (d, i) {
+      traces.push({ x: g.days, y: g.power[i], mode: "lines", name: "delta = " + d + " sigma",
+        line: { color: COLORS[i % COLORS.length] },
+        hovertemplate: "%{x} days: power %{y:.2f}<extra>delta = " + d + "</extra>" });
+      var need = firstCrossing(g.days, g.power[i], target);
+      if (need !== null) {
+        traces.push({ x: [need], y: [target], mode: "markers", showlegend: false,
+          marker: { color: COLORS[i % COLORS.length], size: 9 },
+          hovertemplate: need.toFixed(0) + " days<extra>delta = " + d + "</extra>" });
+      }
+      rows.push("<tr><td>" + d + "</td><td>" + (need === null ? "not reached" : need.toFixed(0)) + "</td></tr>");
+    });
+    Plotly.react("power", traces, layout({
+      title: { text: "Power against days observed", font: { size: 15 } },
+      xaxis: { title: "days observed" }, yaxis: { title: "power", range: [0, 1.02] },
+      shapes: [
+        { type: "line", xref: "paper", x0: 0, x1: 1, y0: target, y1: target, line: { color: "#888", dash: "dash", width: 1 } },
+        { type: "line", xref: "paper", x0: 0, x1: 1, y0: g.alpha, y1: g.alpha, line: { color: "#888", dash: "dot", width: 1 } }
+      ]
+    }), { displayModeBar: false, responsive: true });
+    document.getElementById("power-table").innerHTML =
+      "<table><thead><tr><th>delta (sigma)</th><th>days to " + pct(target) + " power</th></tr></thead><tbody>" +
+      rows.join("") + "</tbody></table>";
+  }
+
+  function drawNeeded(g) {
+    var traces = [
+      { x: g.analytic_curve.deltas, y: g.analytic_curve.days, mode: "lines", name: "normal approximation",
+        line: { color: "#888" }, hovertemplate: "delta %{x}: %{y:.0f} days<extra>normal approximation</extra>" },
+      { x: g.deltas, y: g.days_to_target, mode: "markers", name: "simulated",
+        marker: { color: COLORS[0], size: 9 }, hovertemplate: "delta %{x}: %{y:.0f} days<extra>simulated</extra>" }
+    ];
+    Plotly.react("needed", traces, layout({
+      title: { text: "Days to " + pct(g.target) + " power against edge size", font: { size: 15 } },
+      xaxis: { title: "planted edge delta (forecast sigmas)" },
+      yaxis: { title: "days observed", rangemode: "tozero" }
+    }), { displayModeBar: false, responsive: true });
+  }
+
+  function drawPnl(g) {
+    var edge = document.querySelector("input[name=edge]:checked").value;
+    var fill = document.querySelector("input[name=fill]:checked").value;
+    var block = g[edge], rows = [], traces = [];
+    [["leaky", "#dc2626"], ["guarded", "#2563eb"]].forEach(function (m) {
+      var s = block.series[m[0] + "_" + fill];
+      var y = s.cumulative_pnl;
+      traces.push({ x: y.map(function (_, i) { return i + 1; }), y: y, mode: "lines",
+        name: m[0], line: { color: m[1] },
+        hovertemplate: "day %{x}: %{y:,.0f}<extra>" + m[0] + "</extra>" });
+      rows.push("<tr><td>" + m[0] + "</td><td>" + s.mean_daily_pnl.toFixed(2) + "</td><td>" + s.n_fills + "</td></tr>");
+    });
+    var label = edge === "null" ? "no edge (delta = 0)" : "planted edge, delta = " + block.delta + " sigma";
+    Plotly.react("pnl", traces, layout({
+      title: { text: "Cumulative PnL, " + label + ", fills at the " + fill, font: { size: 15 } },
+      xaxis: { title: "day" }, yaxis: { title: "cumulative PnL", zeroline: true }
+    }), { displayModeBar: false, responsive: true });
+    document.getElementById("pnl-table").innerHTML =
+      "<table><thead><tr><th>replay</th><th>mean daily PnL</th><th>fills</th></tr></thead><tbody>" +
+      rows.join("") + "</tbody></table>";
+  }
+
+  Promise.all([getJSON("data/power_curve.json"), getJSON("data/leak_vs_guard.json")]).then(function (r) {
+    var power = r[0], pnl = r[1];
+    drawPower(power); drawNeeded(power); drawPnl(pnl);
+    document.getElementById("target").addEventListener("input", function () { drawPower(power); });
+    document.querySelectorAll("input[name=edge], input[name=fill]").forEach(function (el) {
+      el.addEventListener("change", function () { drawPnl(pnl); });
+    });
+  }).catch(function (err) {
+    document.querySelector("main").insertAdjacentHTML("beforeend",
+      "<p class='card'>Could not load the data grids: " + err.message +
+      ". Serve this folder over HTTP (for example <code>python -m http.server</code>).</p>");
+  });
+})();
+</script>
+</body>
+</html>

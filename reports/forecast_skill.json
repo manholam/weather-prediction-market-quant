@@ -1,0 +1,54 @@
+{
+  "pooled_standardised_crps": {
+    "climatology": 0.6304942716905665,
+    "raw_nwp": 0.2554588322372985,
+    "emos": 0.21520469432686176
+  },
+  "dm_test": {
+    "comparison": "emos_vs_raw_nwp",
+    "loss": "pooled standardised CRPS, mean over cities per date",
+    "statistic": -7.790788321336396,
+    "p_value": 2.339873497410855e-14,
+    "two_sided": true,
+    "mean_diff_emos_minus_raw": -0.04025413791043674,
+    "n_dates": 718,
+    "horizon": 1,
+    "newey_west_lags": 6,
+    "lag_rule": "floor(4 * (n / 100) ** (2 / 9))",
+    "hln_correction": true,
+    "hac_se_mean_diff": 0.005166888927041433,
+    "hac_ci_95_mean_diff": [
+      -0.050398177728096065,
+      -0.03011009809277742
+    ],
+    "hac_ci": "Newey-West (same lags as the test), HLN-scaled, Student-t quantile",
+    "bootstrap_ci_95_mean_diff": [
+      -0.04621502478770766,
+      -0.03442947235841299
+    ],
+    "bootstrap_se_mean_diff": 0.0031141761630558403,
+    "bootstrap": "date-clustered percentile (independent dates, no serial correlation)",
+    "bootstrap_replicates": 2000,
+    "bootstrap_seed": 20261026
+  },
+  "sample": {
+    "cities": [
+      "Chicago",
+      "London",
+      "New York"
+    ],
+    "first_scored_date": "2024-10-01",
+    "last_scored_date": "2026-09-30",
+    "n_scored_dates": 718,
+    "n_city_days": 2154
+  },
+  "design": {
+    "training_window_days": 365,
+    "training_gap_days": 1,
+    "climatology": "day-of-year mean and sd, +/-15 days, training window",
+    "raw_nwp": "N(nwp, rmse^2), rmse of the raw error over the training window",
+    "emos": "N(a + b * nwp, c), minimum mean CRPS over the training window",
+    "standardisation": "CRPS / climatological sd of the same day and training window",
+    "quality_flagged_observations": "dropped"
+  }
+}
